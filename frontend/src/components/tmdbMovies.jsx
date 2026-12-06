@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import {
     getPopularMovies,
@@ -36,6 +36,16 @@ function TMDBMovies({
     const [detailStatus, setDetailStatus] = useState('idle');
     const [retryCount, setRetryCount] = useState(0);
     const [detailError, setDetailError] = useState('');
+    const [visibleCount, setVisibleCount] = useState(12);
+    const collectionIds = useMemo(
+        () => new Set(collection.map((movie) => movie.id)),
+        [collection]
+    );
+
+    const watchlistIds = useMemo(
+        () => new Set(watchlist.map((movie) => movie.id)),
+        [watchlist]
+    );
 
     useEffect(() => {
         const controller = new AbortController();
@@ -65,6 +75,7 @@ function TMDBMovies({
                 }
 
                 setMovies(data.results);
+                setVisibleCount(12);
                 setStatus('success');
             } catch (err) {
                 if (err.name === 'AbortError') return;
@@ -115,6 +126,11 @@ function TMDBMovies({
         setQuery('');
         setQueryInput('');
     }
+
+    const visibleMovies = useMemo(
+        () => movies.slice(0, visibleCount),
+        [movies, visibleCount]
+    );
 
     const heading = query
         ? `Search Results: ${query}`
@@ -178,48 +194,70 @@ function TMDBMovies({
                 </div>
             )}
 
+
             {status === 'success' && (
                 movies.length ? (
-                    <div className="tmdb-grid">
-                        {movies.map((movie) => (
-                            <article className="tmdb-card" key={movie.id}>
-                                <div className="tmdb-poster">
-                                    {movie.poster_path ? (
-                                        <img
-                                            src={getPosterUrl(movie.poster_path)}
-                                            alt={`Poster ${movie.title}`}
-                                            loading="lazy"
-                                        />
-                                    ) : (
-                                        <div className="tmdb-no-poster">🎬</div>
-                                    )}
+                    <>
+                        <div className="tmdb-grid">
+                            {visibleMovies.map((movie) => (
+                                <article className="tmdb-card" key={movie.id}>
+                                    <div className="tmdb-poster">
+                                        {movie.poster_path ? (
+                                            <img
+                                                src={getPosterUrl(movie.poster_path)}
+                                                alt={`Poster ${movie.title}`}
+                                                loading="lazy"
+                                                decoding="async"
+                                            />
+                                        ) : (
+                                            <div className="tmdb-no-poster">
+                                                🎬
+                                            </div>
+                                        )}
 
-                                    <span className="tmdb-rating">
-                                        ★ {Number(movie.vote_average || 0).toFixed(1)}
-                                    </span>
-                                </div>
+                                        <span className="tmdb-rating">
+                                            ★ {Number(movie.vote_average || 0).toFixed(1)}
+                                        </span>
+                                    </div>
 
-                                <div className="tmdb-card-content">
-                                    <h3>{movie.title}</h3>
-                                    <p className="tmdb-year">
-                                        {movie.release_date?.slice(0, 4) || '-'}
-                                    </p>
+                                    <div className="tmdb-card-content">
+                                        <h3>{movie.title}</h3>
 
-                                    <p className="tmdb-overview">
-                                        {movie.overview || 'Sinopsis belum tersedia.'}
-                                    </p>
+                                        <p className="tmdb-year">
+                                            {movie.release_date?.slice(0, 4) || '-'}
+                                        </p>
 
-                                    <button
-                                        type="button"
-                                        className="tmdb-detail-button"
-                                        onClick={() => handleDetails(movie.id)}
-                                    >
-                                        View Details
-                                    </button>
-                                </div>
-                            </article>
-                        ))}
-                    </div>
+                                        <p className="tmdb-overview">
+                                            {movie.overview || 'Sinopsis belum tersedia.'}
+                                        </p>
+
+                                        <button
+                                            type="button"
+                                            className="tmdb-detail-button"
+                                            onClick={() => handleDetails(movie.id)}
+                                        >
+                                            View Details
+                                        </button>
+                                    </div>
+                                </article>
+                            ))}
+                        </div>
+
+                        {visibleCount < movies.length && (
+                            <div className="tmdb-load-more">
+                                <button
+                                    type="button"
+                                    onClick={() =>
+                                        setVisibleCount((current) =>
+                                            Math.min(current + 12, movies.length)
+                                        )
+                                    }
+                                >
+                                    Load More Movies
+                                </button>
+                            </div>
+                        )}
+                    </>
                 ) : (
                     <div className="tmdb-status">
                         <h3>No Movies Found</h3>
@@ -258,12 +296,8 @@ function TMDBMovies({
                         onWriteReview(movie);
                         setSelectedMovie(null);
                     }}
-                    isInCollection={collection.some(
-                        (item) => item.id === selectedMovie.id
-                    )}
-                    isInWatchlist={watchlist.some(
-                        (item) => item.id === selectedMovie.id
-                    )}
+                    isInCollection={collectionIds.has(selectedMovie.id)}
+                    isInWatchlist={watchlistIds.has(selectedMovie.id)}
                 />
             )}
 
