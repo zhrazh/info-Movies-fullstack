@@ -22,7 +22,8 @@ dist-ssr/
 
 # Local files
 *.local
-src.zip
+backend.zip
+frontend.zip
 
 # Editor directories and files
 .vscode/*
