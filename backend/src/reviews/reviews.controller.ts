@@ -31,6 +31,11 @@ export class ReviewsController {
     return this.reviewsService.findAll();
   }
 
+  @Get('stats')
+  getReviewStats() {
+    return this.reviewsService.getReviewStats();
+  }
+
   // GET /reviews/:id
   @Get(':id')
   findOne(@Param('id', ParseIntPipe) id: number) {
