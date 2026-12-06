@@ -15,39 +15,75 @@ import {
   saveCollection,
   getWatchlist,
   saveWatchlist,
-  getReviews,
-  saveReviews,
   getSavedTheme,
   saveTheme
 } from './utils/storage';
+
+import {
+  getReviews,
+  createReview,
+  updateReview,
+  deleteReview
+} from './services/reviewsApi';
 
 function App() {
   const [activePage, setActivePage] = useState('dashboard');
 
   const [collection, setCollection] = useState(getCollection);
   const [watchlist, setWatchlist] = useState(getWatchlist);
-  const [reviews, setReviews] = useState(getReviews);
+  const [reviews, setReviews] = useState([]);
+
+  const [reviewsLoading, setReviewsLoading] = useState(true);
+  const [reviewsError, setReviewsError] = useState('');
+  const [retryReviews, setRetryReviews] = useState(0);
 
   const [theme, setTheme] = useState(getSavedTheme);
   const [reviewMovie, setReviewMovie] = useState(null);
-  const [editingReview, setEditingReview] = useState(null);
+  const [savingReview, setSavingReview] = useState(false);
 
-  // Simpan koleksi ke LocalStorage
+  // Mengambil review dari backend NestJS
+  useEffect(() => {
+    let active = true;
+
+    async function loadReviews() {
+      setReviewsLoading(true);
+      setReviewsError('');
+
+      try {
+        const data = await getReviews();
+
+        if (active) {
+          setReviews(data);
+        }
+      } catch (error) {
+        if (active) {
+          setReviewsError(error.message);
+        }
+      } finally {
+        if (active) {
+          setReviewsLoading(false);
+        }
+      }
+    }
+
+    loadReviews();
+
+    return () => {
+      active = false;
+    };
+  }, [retryReviews]);
+
+  // Simpan Collection ke LocalStorage
   useEffect(() => {
     saveCollection(collection);
   }, [collection]);
 
-  // Simpan watchlist ke LocalStorage
+  // Simpan Watchlist ke LocalStorage
   useEffect(() => {
     saveWatchlist(watchlist);
   }, [watchlist]);
 
-  // Simpan review ke LocalStorage
-  useEffect(() => {
-    saveReviews(reviews);
-  }, [reviews]);
-
-  // Simpan tema aplikasi
+  // Simpan tema
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     saveTheme(theme);
@@ -56,7 +92,6 @@ function App() {
   function navigate(page) {
     setActivePage(page);
     setReviewMovie(null);
-    setEditingReview(null);
 
     window.scrollTo({
       top: 0,
@@ -71,10 +106,7 @@ function App() {
       }
 
       return [
-        {
-          ...movie,
-          watchStatus: 'plan'
-        },
+        { ...movie, watchStatus: 'plan' },
         ...previous
       ];
     });
@@ -119,7 +151,6 @@ function App() {
 
   function startReview(movie) {
     setReviewMovie(movie);
-    setEditingReview(null);
     setActivePage('reviews');
 
     window.scrollTo({
@@ -128,47 +159,75 @@ function App() {
     });
   }
 
-  function saveReview(review) {
-    setReviews((previous) => {
-      const existing = previous.some(
-        (item) => item.id === review.id
-      );
+  // CREATE dan UPDATE melalui backend
+  async function saveReview(review) {
+    setSavingReview(true);
+    setReviewsError('');
 
-      if (existing) {
-        return previous.map((item) =>
-          item.id === review.id ? review : item
+    try {
+      const { id, releaseDate, ...reviewData } = review;
+
+      let savedReview;
+
+      if (id && reviews.some((item) => item.id === id)) {
+        savedReview = await updateReview(id, reviewData);
+
+        setReviews((previous) =>
+          previous.map((item) =>
+            item.id === id ? savedReview : item
+          )
         );
+      } else {
+        savedReview = await createReview(reviewData);
+
+        setReviews((previous) => [
+          savedReview,
+          ...previous
+        ]);
       }
 
-      return [review, ...previous];
-    });
+      // Review yang berhasil dibuat menambahkan film ke koleksi.
+      setCollection((previous) => {
+        if (previous.some((item) => item.id === savedReview.movieId)) {
+          return previous;
+        }
 
-    // Pastikan film yang sudah direview juga masuk koleksi.
-    setCollection((previous) => {
-      if (previous.some((item) => item.id === review.movieId)) {
-        return previous;
-      }
+        return [
+          {
+            id: savedReview.movieId,
+            title: savedReview.movieTitle,
+            poster_path: savedReview.posterPath,
+            watchStatus: 'watched'
+          },
+          ...previous
+        ];
+      });
 
-      return [
-        {
-          id: review.movieId,
-          title: review.movieTitle,
-          poster_path: review.posterPath,
-          release_date: review.releaseDate,
-          watchStatus: 'watched'
-        },
-        ...previous
-      ];
-    });
+      setReviewMovie(null);
+      setActivePage('reviews');
 
-    setReviewMovie(null);
-    setEditingReview(null);
+      return true;
+    } catch (error) {
+      setReviewsError(error.message);
+      return false;
+    } finally {
+      setSavingReview(false);
+    }
   }
 
-  function deleteReview(reviewId) {
-    setReviews((previous) =>
-      previous.filter((review) => review.id !== reviewId)
-    );
+  // DELETE melalui backend
+  async function removeReview(reviewId) {
+    setReviewsError('');
+
+    try {
+      await deleteReview(reviewId);
+
+      setReviews((previous) =>
+        previous.filter((review) => review.id !== reviewId)
+      );
+    } catch (error) {
+      setReviewsError(error.message);
+    }
   }
 
   function renderPage() {
@@ -217,8 +276,12 @@ function App() {
         return (
           <ReviewsPage
             reviews={reviews}
+            loading={reviewsLoading}
+            error={reviewsError}
+            saving={savingReview}
+            onRetry={() => setRetryReviews((value) => value + 1)}
             onSave={saveReview}
-            onDelete={deleteReview}
+            onDelete={removeReview}
           />
         );
 
@@ -255,9 +318,7 @@ function App() {
       </main>
 
       <footer>
-        <p>
-          &copy; 2026 infoMovies. All rights reserved.
-        </p>
+        <p>&copy; 2026 infoMovies. All rights reserved.</p>
         <p className="footer-attribution">
           Movie data provided by TMDB.
         </p>
