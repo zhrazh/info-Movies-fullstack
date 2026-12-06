@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { validateReviewInput } from '../utils/reviewValidation';
 
 function ReviewForm({ movie, existingReview, onSave, onCancel, saving = false }) {
     const [rating, setRating] = useState(
@@ -25,16 +26,17 @@ function ReviewForm({ movie, existingReview, onSave, onCancel, saving = false })
         );
     }, [movie?.id, existingReview?.id]);
 
+
     function handleSubmit(event) {
         event.preventDefault();
 
-        if (!content.trim()) {
-            setError('Tuliskan review film terlebih dahulu.');
-            return;
-        }
+        const validationError = validateReviewInput({
+            content,
+            watchedAt,
+        });
 
-        if (!watchedAt) {
-            setError('Tanggal menonton wajib diisi.');
+        if (validationError) {
+            setError(validationError);
             return;
         }
 
@@ -45,7 +47,7 @@ function ReviewForm({ movie, existingReview, onSave, onCancel, saving = false })
             posterPath: movie.poster_path || '',
             rating: Number(rating),
             content: content.trim(),
-            watchedAt
+            watchedAt,
         });
 
         setError('');
