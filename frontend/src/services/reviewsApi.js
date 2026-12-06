@@ -1,24 +1,35 @@
 const API_URL = 'http://localhost:3000/reviews';
 
+function getHeaders(token, includeJson = false) {
+    return {
+        ...(includeJson && {
+            'Content-Type': 'application/json',
+        }),
+        Authorization: `Bearer ${token}`,
+    };
+}
+
 // GET: Mengambil semua review
-export async function getReviews() {
-    const response = await fetch(API_URL);
+export async function getReviews(token) {
+    const response = await fetch(API_URL, {
+        headers: getHeaders(token),
+    });
+
+    const data = await response.json();
 
     if (!response.ok) {
-        throw new Error('Gagal mengambil daftar review.');
+        throw new Error(data.message || 'Gagal mengambil daftar review.');
     }
 
-    return response.json();
+    return data;
 }
 
 // POST: Menambahkan review
-export async function createReview(reviewData) {
+export async function createReview(reviewData, token) {
     const response = await fetch(API_URL, {
         method: 'POST',
-        headers: {
-            'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(reviewData)
+        headers: getHeaders(token, true),
+        body: JSON.stringify(reviewData),
     });
 
     const data = await response.json();
@@ -27,7 +38,7 @@ export async function createReview(reviewData) {
         throw new Error(
             Array.isArray(data.message)
                 ? data.message.join(', ')
-                : data.message || 'Gagal menambahkan review.'
+                : data.message || 'Gagal menambahkan review.',
         );
     }
 
@@ -35,13 +46,11 @@ export async function createReview(reviewData) {
 }
 
 // PATCH: Mengubah review
-export async function updateReview(id, reviewData) {
+export async function updateReview(id, reviewData, token) {
     const response = await fetch(`${API_URL}/${id}`, {
         method: 'PATCH',
-        headers: {
-            'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(reviewData)
+        headers: getHeaders(token, true),
+        body: JSON.stringify(reviewData),
     });
 
     const data = await response.json();
@@ -50,7 +59,7 @@ export async function updateReview(id, reviewData) {
         throw new Error(
             Array.isArray(data.message)
                 ? data.message.join(', ')
-                : data.message || 'Gagal memperbarui review.'
+                : data.message || 'Gagal memperbarui review.',
         );
     }
 
@@ -58,17 +67,16 @@ export async function updateReview(id, reviewData) {
 }
 
 // DELETE: Menghapus review
-export async function deleteReview(id) {
+export async function deleteReview(id, token) {
     const response = await fetch(`${API_URL}/${id}`, {
-        method: 'DELETE'
+        method: 'DELETE',
+        headers: getHeaders(token),
     });
 
     const data = await response.json();
 
     if (!response.ok) {
-        throw new Error(
-            data.message || 'Gagal menghapus review.'
-        );
+        throw new Error(data.message || 'Gagal menghapus review.');
     }
 
     return data;
