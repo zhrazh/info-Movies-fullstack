@@ -4,14 +4,18 @@ const navigation = [
     { id: 'collection', label: 'My Collection' },
     { id: 'reviews', label: 'My Reviews' },
     { id: 'watchlist', label: 'Watchlist' },
-    { id: 'settings', label: 'Settings' }
+    { id: 'settings', label: 'Settings' },
 ];
 
-function Header({ activePage, onNavigate }) {
+function Header({
+    activePage,
+    onNavigate,
+    currentUser,
+    onLogout,
+}) {
     return (
         <header id="mainHeader">
             <div className="header-inner">
-
                 <button
                     id="appBranding"
                     type="button"
@@ -22,7 +26,10 @@ function Header({ activePage, onNavigate }) {
                     <span>infoMovies</span>
                 </button>
 
-                <nav className="site-navigation" aria-label="Main navigation">
+                <nav
+                    className="site-navigation"
+                    aria-label="Main navigation"
+                >
                     {navigation.map((item) => (
                         <button
                             key={item.id}
@@ -39,6 +46,19 @@ function Header({ activePage, onNavigate }) {
                     ))}
                 </nav>
 
+                <div className="header-account">
+                    <span className="header-user-name">
+                        {currentUser?.name}
+                    </span>
+
+                    <button
+                        type="button"
+                        className="logout-button"
+                        onClick={onLogout}
+                    >
+                        Logout
+                    </button>
+                </div>
             </div>
         </header>
     );
