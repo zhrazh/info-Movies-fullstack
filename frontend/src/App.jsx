@@ -9,6 +9,8 @@ import Watchlist from './components/watchlist';
 import ReviewsPage from './components/reviewsPage';
 import ReviewForm from './components/reviewForm';
 import SettingsPage from './components/settingsPage';
+import LoginPage from './components/loginPage';
+import RegisterPage from './components/registerPage';
 
 import {
   getCollection,
@@ -26,6 +28,11 @@ import {
   deleteReview
 } from './services/reviewsApi';
 
+import {
+  loginUser,
+  registerUser,
+} from './services/authApi';
+
 function App() {
   const [activePage, setActivePage] = useState('dashboard');
 
@@ -41,8 +48,70 @@ function App() {
   const [reviewMovie, setReviewMovie] = useState(null);
   const [savingReview, setSavingReview] = useState(false);
 
+  const [accessToken, setAccessToken] = useState(null);
+  const [currentUser, setCurrentUser] = useState(null);
+
+  const [authPage, setAuthPage] = useState('login');
+  const [authLoading, setAuthLoading] = useState(false);
+
+  async function handleLogin(credentials) {
+    setAuthLoading(true);
+
+    try {
+      const result = await loginUser(credentials);
+
+      setAccessToken(result.accessToken);
+      setCurrentUser(result.user);
+      setActivePage('dashboard');
+      setAuthPage('login');
+
+      return { success: true };
+    } catch (error) {
+      return {
+        success: false,
+        message: error.message,
+      };
+    } finally {
+      setAuthLoading(false);
+    }
+  }
+
+  async function handleRegister(userData) {
+    setAuthLoading(true);
+
+    try {
+      await registerUser(userData);
+
+      setAuthPage('login');
+
+      return { success: true };
+    } catch (error) {
+      return {
+        success: false,
+        message: error.message,
+      };
+    } finally {
+      setAuthLoading(false);
+    }
+  }
+
+  function handleLogout() {
+    setAccessToken(null);
+    setCurrentUser(null);
+    setReviews([]);
+    setReviewMovie(null);
+    setActivePage('dashboard');
+    setAuthPage('login');
+  }
+
   // Mengambil review dari backend NestJS
   useEffect(() => {
+    if (!accessToken) {
+      setReviews([]);
+      setReviewsLoading(false);
+      return;
+    }
+
     let active = true;
 
     async function loadReviews() {
@@ -50,7 +119,7 @@ function App() {
       setReviewsError('');
 
       try {
-        const data = await getReviews();
+        const data = await getReviews(accessToken);
 
         if (active) {
           setReviews(data);
@@ -71,7 +140,7 @@ function App() {
     return () => {
       active = false;
     };
-  }, [retryReviews]);
+  }, [accessToken, retryReviews]);
 
   // Simpan Collection ke LocalStorage
   useEffect(() => {
@@ -170,7 +239,7 @@ function App() {
       let savedReview;
 
       if (id && reviews.some((item) => item.id === id)) {
-        savedReview = await updateReview(id, reviewData);
+        savedReview = await updateReview(id, reviewData, accessToken);
 
         setReviews((previous) =>
           previous.map((item) =>
@@ -178,7 +247,7 @@ function App() {
           )
         );
       } else {
-        savedReview = await createReview(reviewData);
+        savedReview = await createReview(reviewData, accessToken);
 
         setReviews((previous) => [
           savedReview,
@@ -220,7 +289,7 @@ function App() {
     setReviewsError('');
 
     try {
-      await deleteReview(reviewId);
+      await deleteReview(reviewId, accessToken);
 
       setReviews((previous) =>
         previous.filter((review) => review.id !== reviewId)
@@ -306,11 +375,33 @@ function App() {
     }
   }
 
+  if (!accessToken) {
+    if (authPage === 'register') {
+      return (
+        <RegisterPage
+          onRegister={handleRegister}
+          onLoginPage={() => setAuthPage('login')}
+          loading={authLoading}
+        />
+      );
+    }
+
+    return (
+      <LoginPage
+        onLogin={handleLogin}
+        onRegisterPage={() => setAuthPage('register')}
+        loading={authLoading}
+      />
+    );
+  }
+
   return (
     <>
       <Header
         activePage={activePage}
         onNavigate={navigate}
+        currentUser={currentUser}
+        onLogout={handleLogout}
       />
 
       <main key={activePage}>
