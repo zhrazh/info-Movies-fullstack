@@ -5,13 +5,16 @@ import { ReviewsModule } from './reviews/reviews.module';
 import { UsersModule } from './users/users.module';
 import { AuthModule } from './auth/auth.module';
 import { PrismaModule } from './prisma/prisma.module';
+import { ConfigModule } from '@nestjs/config';
+import { AiModule } from './ai/ai.module';
 
 @Module({
-  imports: [PrismaModule,
+  imports: [ConfigModule.forRoot({ isGlobal: true }), PrismaModule,
     UsersModule,
     AuthModule,
+    AiModule,
     ReviewsModule,],
   controllers: [AppController],
   providers: [AppService],
 })
-export class AppModule {}
+export class AppModule { }
