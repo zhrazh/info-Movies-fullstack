@@ -11,6 +11,7 @@ import ReviewForm from './components/reviewForm';
 import SettingsPage from './components/settingsPage';
 import LoginPage from './components/loginPage';
 import RegisterPage from './components/registerPage';
+import TaskManager from './components/taskManager';
 
 import {
   getCollection,
@@ -48,8 +49,19 @@ function App() {
   const [reviewMovie, setReviewMovie] = useState(null);
   const [savingReview, setSavingReview] = useState(false);
 
-  const [accessToken, setAccessToken] = useState(null);
-  const [currentUser, setCurrentUser] = useState(null);
+  const [accessToken, setAccessToken] = useState(
+    () => localStorage.getItem('infomovies-access-token')
+  );
+
+  const [currentUser, setCurrentUser] = useState(() => {
+    try {
+      return JSON.parse(
+        localStorage.getItem('infomovies-current-user') || 'null'
+      );
+    } catch {
+      return null;
+    }
+  });
 
   const [authPage, setAuthPage] = useState('login');
   const [authLoading, setAuthLoading] = useState(false);
@@ -59,6 +71,16 @@ function App() {
 
     try {
       const result = await loginUser(credentials);
+
+      localStorage.setItem(
+        'infomovies-access-token',
+        result.accessToken
+      );
+
+      localStorage.setItem(
+        'infomovies-current-user',
+        JSON.stringify(result.user)
+      );
 
       setAccessToken(result.accessToken);
       setCurrentUser(result.user);
@@ -96,6 +118,9 @@ function App() {
   }
 
   function handleLogout() {
+    localStorage.removeItem('infomovies-access-token');
+    localStorage.removeItem('infomovies-current-user');
+
     setAccessToken(null);
     setCurrentUser(null);
     setReviews([]);
@@ -365,12 +390,15 @@ function App() {
       case 'dashboard':
       default:
         return (
-          <Dashboard
-            collection={collection}
-            reviews={reviews}
-            watchlist={watchlist}
-            onNavigate={navigate}
-          />
+          <>
+            <Dashboard
+              collection={collection}
+              reviews={reviews}
+              watchlist={watchlist}
+              onNavigate={navigate}
+            />
+            <TaskManager accessToken={accessToken} />
+          </>
         );
     }
   }
