@@ -1,0 +1,51 @@
+### 1. GET - Semua Reviews
+GET http://localhost:3000/reviews
+
+
+### 2. POST - Membuat Review
+POST http://localhost:3000/reviews
+Content-Type: application/json
+
+{
+  "movieId": 155,
+  "movieTitle": "The Dark Knight",
+  "rating": 9.5,
+  "content": "Film yang sangat menarik dengan cerita dan karakter yang kuat.",
+  "watchedAt": "2026-12-06",
+  "posterPath": "/qJ2tW6WMUDux911r6m7haRef0WH.jpg"
+}
+
+
+### 3. GET - Review Berdasarkan ID
+GET http://localhost:3000/reviews/1
+
+
+### 4. PATCH - Mengubah Review
+PATCH http://localhost:3000/reviews/1
+Content-Type: application/json
+
+{
+  "rating": 10,
+  "content": "Setelah menonton ulang, film ini semakin menarik dan sangat berkesan."
+}
+
+
+### 5. DELETE - Menghapus Review
+DELETE http://localhost:3000/reviews/1
+
+
+### 6. ERROR - Review Tidak Ditemukan
+GET http://localhost:3000/reviews/999
+
+
+### 7. ERROR - Review Duplikat
+POST http://localhost:3000/reviews
+Content-Type: application/json
+
+{
+  "movieId": 155,
+  "movieTitle": "The Dark Knight",
+  "rating": 9,
+  "content": "Review duplikat untuk pengujian exception.",
+  "watchedAt": "2026-12-06"
+}
