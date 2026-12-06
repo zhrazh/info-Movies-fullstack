@@ -2192,3 +2192,25 @@ footer .footer-attribution {
     justify-content: space-between;
   }
 }
+
+
+.tmdb-load-more {
+  display: flex;
+  justify-content: center;
+  margin: 32px 0;
+}
+
+.tmdb-load-more button {
+  padding: 13px 28px;
+  color: #17120b;
+  background: var(--accent);
+  border: none;
+  border-radius: 10px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+.tmdb-load-more button:hover {
+  transform: translateY(-2px);
+}
