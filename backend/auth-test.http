@@ -1,0 +1,25 @@
+### 1. REGISTER
+POST http://localhost:3000/auth/register
+Content-Type: application/json
+
+{
+  "name": "Movie User",
+  "email": "movieuser@example.com",
+  "password": "MovieSecure123"
+}
+
+### 2. LOGIN
+POST http://localhost:3000/auth/login
+Content-Type: application/json
+
+{
+  "email": "movieuser@example.com",
+  "password": "MovieSecure123"
+}
+
+### 3. ACCESS PRIVATE ENDPOINT WITHOUT TOKEN
+GET http://localhost:3000/reviews
+
+### 4. ACCESS PRIVATE ENDPOINT WITH TOKEN
+GET http://localhost:3000/reviews
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOjEsImVtYWlsIjoibW92aWV1c2VyQGV4YW1wbGUuY29tIiwiaWF0IjoxNzk2NTcxMDk5LCJleHAiOjE3OTY2NTc0OTl9.c74luCv_dIzkEDASJ-swMR_t_eSWdjh3bsFuI3RgxTA
