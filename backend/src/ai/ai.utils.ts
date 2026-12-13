@@ -2,53 +2,68 @@ export const VALID = ['low', 'medium', 'high'] as const;
 
 export type Priority = (typeof VALID)[number];
 
-export function normalizePriority(value: unknown): Priority {
-    // 1. Jika bukan string, kembalikan medium
-    if (typeof value !== 'string') {
-        return 'medium';
-    }
-
-    // 2. Hapus spasi awal dan akhir, lalu ubah huruf menjadi kecil
-    const text = value.trim().toLowerCase();
-
-    // 3. Periksa apakah nilai termasuk dalam VALID
-    return VALID.includes(text as Priority)
-        ? (text as Priority)
-        : 'medium';
-}
-
-
-// SOAL 5
-
 export interface SuggestedPriority {
     priority: Priority;
     reason: string;
 }
 
-export function parseAiPriority(data: any): SuggestedPriority {
-    // 1. Ambil teks jawaban model
-    const content = data?.choices?.[0]?.message?.content;
-
-    if (typeof content !== 'string') {
-        throw new Error('Respons AI kosong');
+export function normalizePriority(value: unknown): Priority {
+    if (typeof value !== 'string') {
+        return 'medium';
     }
 
-    // 2. Ubah teks JSON menjadi objek
-    let parsed: any;
+    const normalized = value.trim().toLowerCase();
 
-    try {
-        parsed = JSON.parse(content);
-    } catch {
-        throw new Error('Respons AI tidak valid');
+    return VALID.includes(normalized as Priority)
+        ? (normalized as Priority)
+        : 'medium';
+}
+
+export function normalizeReason(value: unknown): string {
+    if (typeof value !== 'string') {
+        return 'Tidak ada alasan yang tersedia.';
     }
 
-    // 3. Bersihkan reason dan batasi maksimal 200 karakter
-    const reason = typeof parsed?.reason === 'string'
-        ? parsed.reason.trim().slice(0, 200)
-        : '';
+    const normalized = value
+        .replace(/[\u0000-\u001F\u007F]/g, ' ')
+        .trim()
+        .slice(0, 200);
+
+    if (!normalized) {
+        return 'Tidak ada alasan yang tersedia.';
+    }
+
+    return normalized;
+}
+
+export function normalizeOutput(data: unknown): SuggestedPriority {
+    const parsed = data as Record<string, unknown> | null;
 
     return {
         priority: normalizePriority(parsed?.priority),
-        reason: reason || 'Tidak ada alasan',
+        reason: normalizeReason(parsed?.reason),
     };
+}
+
+export function parseAiPriority(data: unknown): SuggestedPriority {
+    const response = data as {
+        choices?: Array<{
+            message?: {
+                content?: unknown;
+            };
+        }>;
+    } | null;
+
+    const content = response?.choices?.[0]?.message?.content;
+
+    if (typeof content !== 'string') {
+        throw new Error('Respons AI kosong atau tidak tersedia.');
+    }
+
+    try {
+        const parsed = JSON.parse(content);
+        return normalizeOutput(parsed);
+    } catch {
+        throw new Error('Respons AI tidak memiliki format JSON yang valid.');
+    }
 }
