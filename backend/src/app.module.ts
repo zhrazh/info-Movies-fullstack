@@ -7,14 +7,22 @@ import { AuthModule } from './auth/auth.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { ConfigModule } from '@nestjs/config';
 import { AiModule } from './ai/ai.module';
+import { ThrottlerModule } from '@nestjs/throttler';
 
 @Module({
   imports: [ConfigModule.forRoot({ isGlobal: true }), PrismaModule,
     UsersModule,
     AuthModule,
     AiModule,
-    ReviewsModule,],
+    ReviewsModule,
+  ThrottlerModule.forRoot([
+    {
+      ttl: 60000,
+      limit: 10,
+    },
+  ]),],
   controllers: [AppController],
   providers: [AppService],
+
 })
 export class AppModule { }
