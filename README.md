@@ -98,6 +98,15 @@ Aplikasi juga dilengkapi sistem autentikasi untuk membatasi akses pengguna terha
 - Proteksi endpoint privat menggunakan JWT Guard.
 - Fitur logout untuk mengakhiri sesi pengguna.
 
+### 3.8 AI Task Priority Recommendation
+- Memberikan rekomendasi prioritas task menggunakan layanan AI.
+- Menganalisis judul dan deskripsi pekerjaan pengguna.
+- Menghasilkan kategori prioritas Low, Medium, atau High.
+- Memberikan alasan atas rekomendasi prioritas.
+- Memvalidasi dan menormalisasi output AI sebelum dikirim ke frontend.
+- Menggunakan hasil AI sebagai draft yang dapat diperiksa pengguna.
+- Mengharuskan pengguna menekan tombol Add Task sebelum task disimpan.
+
 ---
 
 ## 4. Tahapan Pengembangan Project
@@ -156,6 +165,20 @@ Project infoMovies dikembangkan secara bertahap melalui beberapa tugas perkuliah
 - Menerapkan lazy loading dan asynchronous image decoding.
 - Melakukan audit performa menggunakan Chrome Lighthouse sebelum dan sesudah optimisasi.
 
+### Tugas 13 – Integrasi Layanan Kecerdasan Buatan (AI) Berbasis API
+- Mengintegrasikan layanan AI pihak ketiga menggunakan Groq API.
+- Mengembangkan fitur AI Task Priority Recommendation.
+- Membuat endpoint `POST /ai/suggest-priority` pada backend NestJS.
+- Mengamankan endpoint AI menggunakan JWT Guard.
+- Menambahkan validasi input menggunakan DTO.
+- Menyimpan API Key pada file `.env` backend agar tidak terekspos ke frontend.
+- Mengimplementasikan system prompt untuk mengarahkan model dalam menentukan prioritas task.
+- Membuat fungsi normalisasi output AI untuk memastikan data memiliki format yang sesuai.
+- Menghubungkan layanan AI dengan frontend React melalui REST API.
+- Menerapkan prinsip human-in-the-loop agar pengguna tetap memeriksa dan mengonfirmasi rekomendasi sebelum task disimpan.
+- Melakukan pengujian prompt injection, kesalahan API Key, dan rate limiting.
+- Menganalisis risiko keamanan berdasarkan OWASP Top 10 for LLM Applications 2025.
+
 ---
 
 ## 5. Struktur Folder Project
@@ -177,10 +200,12 @@ info-Movies-fullstack/
 │   │   │   ├── reviewForm.jsx
 │   │   │   ├── reviewsPage.jsx
 │   │   │   ├── settingsPage.jsx
+|   |   |   ├── taskManager.jsx
 │   │   │   ├── tmdbMovies.jsx
 │   │   │   └── watchlist.jsx
 │   │   │
 │   │   ├── services/
+|   |   |   ├── aiApi.js
 │   │   │   ├── authApi.js
 │   │   │   ├── reviewsApi.js
 │   │   │   ├── tmdb.js
@@ -206,6 +231,7 @@ info-Movies-fullstack/
 │   │   └── schema.prisma
 │   │
 │   ├── src/
+|   |   ├── ai/
 │   │   ├── auth/
 │   │   ├── users/
 │   │   ├── prisma/
@@ -218,11 +244,6 @@ info-Movies-fullstack/
 │   ├── reviews-test.http
 │   ├── package.json
 │   └── nest-cli.json
-│
-├── docs/
-│   └── screenshots/
-│       ├── tugas-11/
-│       └── tugas-12/
 │
 ├── .gitignore
 └── README.md
@@ -324,24 +345,6 @@ Backend dapat diakses melalui:
 
 ## 7. Dokumentasi REST API
 
-### Authentication
-
-| Method | Endpoint | Keterangan | Akses |
-|---|---|---|---|
-| POST | `/auth/register` | Registrasi pengguna | Publik |
-| POST | `/auth/login` | Login dan mendapatkan JWT | Publik |
-
-### Reviews
-
-| Method | Endpoint | Keterangan | Akses |
-|---|---|---|---|
-| POST | `/reviews` | Membuat review | Privat |
-| GET | `/reviews` | Mengambil seluruh review | Privat |
-| GET | `/reviews/:id` | Mengambil review berdasarkan ID | Privat |
-| PATCH | `/reviews/:id` | Memperbarui review | Privat |
-| DELETE | `/reviews/:id` | Menghapus review | Privat |
-| GET | `/reviews/stats` | Mengambil statistik review | Privat |
-
 Endpoint privat membutuhkan access token melalui header:
 
 ```http
@@ -379,16 +382,46 @@ Pendekatan ini membantu mengurangi risiko SQL Injection.
 
 ---
 
-## 9. Pengujian Unit (Unit Testing)
+## 9. Integrasi Kecerdasan Buatan (AI)
+Aplikasi infoMovies menggunakan Groq API untuk menyediakan fitur AI Task Priority Recommendation.
+Fitur ini membantu pengguna menentukan prioritas pekerjaan berdasarkan judul dan deskripsi task.
+
+### 9.1 Alur Integrasi AI
+-Pengguna memasukkan judul dan deskripsi task melalui frontend.
+-Frontend mengirimkan data ke endpoint /ai/suggest-priority.
+-Backend melakukan autentikasi JWT dan validasi input.
+-Backend meneruskan data ke layanan AI menggunakan API Key yang tersimpan di environment backend.
+-Output AI diproses melalui JSON parsing dan fungsi normalisasi.
+-Backend mengirimkan hasil rekomendasi ke frontend.
+-Pengguna memeriksa rekomendasi sebelum menyimpan task.
+
+### 9.2 Format Output AI
+{
+  "priority": "high",
+  "reason": "Task memiliki tenggat waktu dekat."
+}
+
+### 9.3 Human-in-the-Loop
+Hasil rekomendasi AI tidak langsung disimpan secara otomatis. Pengguna tetap memiliki kendali untuk memeriksa dan menyetujui hasil rekomendasi melalui tombol Add Task.
+
+### 9.4 Keamanan Integrasi AI
+-API Key disimpan pada file .env backend.
+-Endpoint AI dilindungi JWT Guard.
+-Input pengguna divalidasi menggunakan DTO.
+-Output AI diperiksa dan dinormalisasi.
+-Request AI memiliki batas waktu pemrosesan.
+-Rate limiting digunakan untuk membatasi jumlah request.
+-Pengujian prompt injection dan kegagalan API Key dilakukan sebagai bagian dari pengujian keamanan.
+
+---
+
+## 10. Pengujian Unit (Unit Testing)
 
 Frontend menggunakan Vitest sebagai framework pengujian.
 
 ### Fungsi yang Diuji
-
-| Fungsi | Kegunaan |
-|---|---|
-| `validateReviewInput()` | Memvalidasi isi review dan tanggal menonton |
-| `getPosterUrl()` | Membentuk URL poster film dari TMDB |
+`validateReviewInput()` = Memvalidasi isi review dan tanggal menonton 
+`getPosterUrl()` = Membentuk URL poster film dari TMDB 
 
 ### Skenario Pengujian
 
@@ -415,23 +448,23 @@ Pengujian terdiri dari 9 test case dalam 2 file pengujian.
 
 ---
 
-## 10. Optimisasi Performa
+## 11. Optimisasi Performa
 
 Beberapa optimisasi diterapkan pada frontend infoMovies.
 
-### 10.1 Pagination
+### 11.1 Pagination
 Halaman Discover menggunakan fitur Load More Movies.
 
 Pada awalnya, aplikasi menampilkan maksimal 12 film. Pengguna dapat menampilkan film berikutnya melalui tombol Load More Movies.
 
 Pendekatan ini mengurangi jumlah kartu film yang dirender sekaligus.
 
-### 10.2 useMemo dan Set
+### 11.2 useMemo dan Set
 Aplikasi menggunakan `useMemo` dan JavaScript `Set` untuk mengoptimalkan pengecekan keberadaan film dalam Collection dan Watchlist.
 
 Set dibuat kembali ketika data Collection atau Watchlist mengalami perubahan.
 
-### 10.3 Optimisasi Gambar
+### 11.3 Optimisasi Gambar
 Poster film menggunakan atribut:
 
 ```jsx
@@ -443,7 +476,7 @@ Lazy loading membantu menunda pemuatan gambar yang belum mendekati area tampilan
 
 ---
 
-## 11. Hasil Audit Performa Lighthouse
+## 12. Hasil Audit Performa Lighthouse
 
 Audit performa dilakukan menggunakan Chrome Lighthouse pada halaman awal/Login aplikasi dengan mode Desktop.
 
@@ -473,34 +506,6 @@ Hasil rekaman Discover:
 | Painting | 94 ms | 119 ms |
 
 Hasil tersebut menunjukkan adanya perubahan pada proses rendering dan aktivitas lainnya setelah optimisasi. Perbandingan ini merupakan hasil rekaman interaksi, bukan skor Lighthouse.
-
----
-
-## 12. Dokumentasi dan Screenshot
-
-Dokumentasi pengerjaan project disimpan pada folder:
-
-```text
-docs/screenshots/
-```
-
-Folder dokumentasi mencakup:
-
-**Tugas 11 – JWT Authentication dan Keamanan Dasar**
-- Bukti registrasi dan login.
-- Response login yang menghasilkan access token.
-- Header Authorization Bearer.
-- Response 401 Unauthorized.
-- Bukti password bcrypt pada database.
-- Bukti security headers dari Helmet.
-
-**Tugas 12 – Testing dan Optimisasi Performa**
-- Hasil unit test Vitest.
-- Audit Lighthouse sebelum optimisasi.
-- Rekomendasi performa Lighthouse.
-- Audit Lighthouse setelah optimisasi.
-- Rekaman Performance halaman Discover.
-- Tampilan aplikasi pada perangkat desktop dan mobile.
 
 ---
 
@@ -539,7 +544,7 @@ Repository berisi source code frontend React, backend NestJS, konfigurasi Prisma
 
 ---
 
-## 15. Ucapan Terima Kasih
+## 15. Tools
 
 Project ini menggunakan beberapa teknologi dan layanan berikut:
 
