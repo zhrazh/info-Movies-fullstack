@@ -1,11 +1,8 @@
-const API_URL = import.meta.env.VITE_API_URL;
+import { API_URL } from '../lib/api';
 
 const IMAGE_BASE_URL = 'https://image.tmdb.org/t/p';
 
 async function tmdbRequest(endpoint, params = {}, signal) {
-    if (!API_URL) {
-        throw new Error('VITE_API_URL belum dikonfigurasi.');
-    }
 
     const queryParams = new URLSearchParams(params);
 

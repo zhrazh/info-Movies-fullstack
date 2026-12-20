@@ -1,4 +1,6 @@
-const API_URL = `${import.meta.env.VITE_API_URL || 'http://localhost:3000'}/reviews`;
+import { API_URL } from '../lib/api';
+
+const REVIEWS_API = `${API_URL}/reviews`;
 
 function getHeaders(token, includeJson = false) {
     return {
@@ -11,7 +13,7 @@ function getHeaders(token, includeJson = false) {
 
 // GET: Mengambil semua review
 export async function getReviews(token) {
-    const response = await fetch(API_URL, {
+    const response = await fetch(REVIEWS_API, {
         headers: getHeaders(token),
     });
 
@@ -26,7 +28,7 @@ export async function getReviews(token) {
 
 // POST: Menambahkan review
 export async function createReview(reviewData, token) {
-    const response = await fetch(API_URL, {
+    const response = await fetch(REVIEWS_API, {
         method: 'POST',
         headers: getHeaders(token, true),
         body: JSON.stringify(reviewData),
@@ -47,7 +49,7 @@ export async function createReview(reviewData, token) {
 
 // PATCH: Mengubah review
 export async function updateReview(id, reviewData, token) {
-    const response = await fetch(`${API_URL}/${id}`, {
+    const response = await fetch(`${REVIEWS_API}/${id}`, {
         method: 'PATCH',
         headers: getHeaders(token, true),
         body: JSON.stringify(reviewData),
@@ -68,7 +70,7 @@ export async function updateReview(id, reviewData, token) {
 
 // DELETE: Menghapus review
 export async function deleteReview(id, token) {
-    const response = await fetch(`${API_URL}/${id}`, {
+    const response = await fetch(`${REVIEWS_API}/${id}`, {
         method: 'DELETE',
         headers: getHeaders(token),
     });

@@ -1,9 +1,11 @@
-const API_URL = `${import.meta.env.VITE_API_URL || 'http://localhost:3000'}/ai`;
+import { API_URL } from '../lib/api';
+
+const AI_API = `${API_URL}/ai`;
 
 // Meminta rekomendasi prioritas dari backend AI
 export async function suggestPriority(task, accessToken) {
     const response = await fetch(
-        `${API_URL}/suggest-priority`,
+        `${AI_API}/suggest-priority`,
         {
             method: 'POST',
             headers: {

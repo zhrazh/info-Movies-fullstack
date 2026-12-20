@@ -1,4 +1,6 @@
-const API_URL = `${import.meta.env.VITE_API_URL || 'http://localhost:3000'}/tasks`;
+import { API_URL } from '../lib/api';
+
+const TASKS_API = `${API_URL}/tasks`;
 
 function getHeaders(token, includeJson = false) {
     return {
@@ -25,7 +27,7 @@ async function handleResponse(response) {
 
 // GET: Mengambil task pengguna
 export async function getTasks(token) {
-    const response = await fetch(API_URL, {
+    const response = await fetch(TASKS_API, {
         method: 'GET',
         headers: getHeaders(token),
     });
@@ -35,7 +37,7 @@ export async function getTasks(token) {
 
 // POST: Menyimpan task baru
 export async function createTask(task, token) {
-    const response = await fetch(API_URL, {
+    const response = await fetch(TASKS_API, {
         method: 'POST',
         headers: getHeaders(token, true),
         body: JSON.stringify({
@@ -51,7 +53,7 @@ export async function createTask(task, token) {
 
 // DELETE: Menghapus task
 export async function deleteTask(id, token) {
-    const response = await fetch(`${API_URL}/${id}`, {
+    const response = await fetch(`${TASKS_API}/${id}`, {
         method: 'DELETE',
         headers: getHeaders(token),
     });

@@ -1,8 +1,10 @@
-const API_URL = `${import.meta.env.VITE_API_URL || 'http://localhost:3000'}/auth`;
+import { API_URL } from '../lib/api';
+
+const AUTH_API = `${API_URL}/auth`;
 
 // REGISTER
 export async function registerUser(userData) {
-    const response = await fetch(`${API_URL}/register`, {
+    const response = await fetch(`${AUTH_API}/register`, {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
@@ -25,7 +27,7 @@ export async function registerUser(userData) {
 
 // LOGIN
 export async function loginUser(credentials) {
-    const response = await fetch(`${API_URL}/login`, {
+    const response = await fetch(`${AUTH_API}/login`, {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
