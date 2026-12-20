@@ -178,6 +178,8 @@ Project infoMovies dikembangkan secara bertahap melalui beberapa tugas perkuliah
 - Menerapkan prinsip human-in-the-loop agar pengguna tetap memeriksa dan mengonfirmasi rekomendasi sebelum task disimpan.
 - Melakukan pengujian prompt injection, kesalahan API Key, dan rate limiting.
 - Menganalisis risiko keamanan berdasarkan OWASP Top 10 for LLM Applications 2025.
+- Penyimpanan task menggunakan PostgreSQL dan Prisma.
+- Pengujian prompt injection, API Key, dan rate limiting.
 
 ---
 
@@ -236,6 +238,7 @@ info-Movies-fullstack/
 │   │   ├── users/
 │   │   ├── prisma/
 │   │   ├── reviews/
+|   |   ├── tasks/
 │   │   ├── app.module.ts
 │   │   └── main.ts
 │   │
