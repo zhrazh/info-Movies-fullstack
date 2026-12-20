@@ -1,33 +1,68 @@
+
 import { useEffect, useState } from 'react';
+
 import { suggestPriority } from '../services/aiApi';
 
-const STORAGE_KEY = 'infomovies-tasks';
+import {
+    getTasks,
+    createTask,
+    deleteTask,
+} from '../services/tasksApi';
 
 function TaskManager({ accessToken }) {
-    const [tasks, setTasks] = useState(() => {
-        try {
-            return JSON.parse(
-                localStorage.getItem(STORAGE_KEY) || '[]'
-            );
-        } catch {
-            return [];
-        }
-    });
+    const [tasks, setTasks] = useState([]);
 
     const [title, setTitle] = useState('');
     const [description, setDescription] = useState('');
     const [priority, setPriority] = useState('medium');
     const [reason, setReason] = useState('');
+
     const [loading, setLoading] = useState(false);
+    const [saving, setSaving] = useState(false);
+    const [loadingTasks, setLoadingTasks] = useState(true);
+    const [deletingId, setDeletingId] = useState(null);
+
     const [error, setError] = useState('');
 
+    // READ: Mengambil task dari PostgreSQL
     useEffect(() => {
-        localStorage.setItem(
-            STORAGE_KEY,
-            JSON.stringify(tasks)
-        );
-    }, [tasks]);
+        let active = true;
 
+        async function loadTasks() {
+            if (!accessToken) {
+                setTasks([]);
+                setLoadingTasks(false);
+                return;
+            }
+
+            setLoadingTasks(true);
+            setError('');
+
+            try {
+                const data = await getTasks(accessToken);
+
+                if (active) {
+                    setTasks(data);
+                }
+            } catch (err) {
+                if (active) {
+                    setError(err.message);
+                }
+            } finally {
+                if (active) {
+                    setLoadingTasks(false);
+                }
+            }
+        }
+
+        loadTasks();
+
+        return () => {
+            active = false;
+        };
+    }, [accessToken]);
+
+    // AI: Meminta rekomendasi prioritas
     async function handleSuggest() {
         if (title.trim().length < 3) {
             setError('Judul task minimal 3 karakter.');
@@ -56,7 +91,8 @@ function TaskManager({ accessToken }) {
         }
     }
 
-    function handleAddTask(event) {
+    // CREATE: Menyimpan task setelah konfirmasi pengguna
+    async function handleAddTask(event) {
         event.preventDefault();
 
         if (title.trim().length < 3) {
@@ -64,31 +100,57 @@ function TaskManager({ accessToken }) {
             return;
         }
 
-        const newTask = {
-            id: Date.now(),
-            title: title.trim(),
-            description: description.trim(),
-            priority,
-            reason,
-        };
-
-        setTasks(previous => [newTask, ...previous]);
-
-        setTitle('');
-        setDescription('');
-        setPriority('medium');
-        setReason('');
+        setSaving(true);
         setError('');
+
+        try {
+            const newTask = await createTask(
+                {
+                    title: title.trim(),
+                    description: description.trim(),
+                    priority,
+                    reason,
+                },
+                accessToken
+            );
+
+            setTasks(previous => [
+                newTask,
+                ...previous,
+            ]);
+
+            setTitle('');
+            setDescription('');
+            setPriority('medium');
+            setReason('');
+        } catch (err) {
+            setError(err.message);
+        } finally {
+            setSaving(false);
+        }
     }
 
-    function handleDeleteTask(id) {
-        setTasks(previous =>
-            previous.filter(task => task.id !== id)
-        );
+    // DELETE: Menghapus task dari PostgreSQL
+    async function handleDeleteTask(id) {
+        setDeletingId(id);
+        setError('');
+
+        try {
+            await deleteTask(id, accessToken);
+
+            setTasks(previous =>
+                previous.filter(task => task.id !== id)
+            );
+        } catch (err) {
+            setError(err.message);
+        } finally {
+            setDeletingId(null);
+        }
     }
 
     return (
         <section className="task-manager dashboard-section">
+
             <div className="task-heading">
                 <div>
                     <h2>My Tasks</h2>
@@ -99,50 +161,66 @@ function TaskManager({ accessToken }) {
                 </div>
             </div>
 
-            <form onSubmit={handleAddTask} className="task-form">
-                <label htmlFor="task-title">Task Title</label>
+            <form
+                onSubmit={handleAddTask}
+                className="task-form"
+            >
+                <label htmlFor="task-title">
+                    Task Title
+                </label>
+
                 <input
                     id="task-title"
                     type="text"
                     value={title}
                     onChange={e => setTitle(e.target.value)}
                     minLength={3}
-                    maxLength={200}
+                    maxLength={150}
                     required
-                    placeholder="Contoh: Menyelesaikan review film"
+                    placeholder="Contoh: Menyelesaikan tugas"
                 />
 
                 <label htmlFor="task-description">
                     Description
                 </label>
+
                 <textarea
                     id="task-description"
                     value={description}
                     onChange={e => setDescription(e.target.value)}
-                    maxLength={500}
+                    maxLength={1000}
                     placeholder="Masukkan deskripsi task..."
                     rows={3}
                 />
 
                 <div className="task-form-actions">
+
                     <button
                         type="button"
                         onClick={handleSuggest}
-                        disabled={loading}
+                        disabled={loading || saving}
                     >
                         {loading
                             ? 'Analyzing...'
                             : 'Suggest Priority with AI'}
                     </button>
 
-                    <button type="submit">
-                        Add Task
+                    <button
+                        type="submit"
+                        disabled={saving || loadingTasks}
+                    >
+                        {saving
+                            ? 'Saving...'
+                            : 'Add Task'}
                     </button>
+
                 </div>
             </form>
 
             {error && (
-                <p className="task-error">{error}</p>
+                <p className="task-error" role="alert">
+                    {error}
+                </p>
             )}
 
             {reason && (
@@ -151,17 +229,29 @@ function TaskManager({ accessToken }) {
 
                     <p>
                         Priority:{' '}
-                        <strong>{priority.toUpperCase()}</strong>
+                        <strong>
+                            {priority.toUpperCase()}
+                        </strong>
                     </p>
 
                     <p>{reason}</p>
+
+                    <small>
+                        Rekomendasi ini masih berupa draft.
+                        Periksa sebelum menyimpan task.
+                    </small>
                 </div>
             )}
 
             <div className="task-list">
+
                 <h3>Task List ({tasks.length})</h3>
 
-                {tasks.length === 0 ? (
+                {loadingTasks ? (
+                    <p className="task-empty">
+                        Loading tasks...
+                    </p>
+                ) : tasks.length === 0 ? (
                     <p className="task-empty">
                         Belum ada task. Tambahkan task pertamamu!
                     </p>
@@ -176,7 +266,9 @@ function TaskManager({ accessToken }) {
 
                                 <p>{task.description}</p>
 
-                                <span className={`task-priority ${task.priority}`}>
+                                <span
+                                    className={`task-priority ${task.priority}`}
+                                >
                                     {task.priority.toUpperCase()}
                                 </span>
 
@@ -193,12 +285,16 @@ function TaskManager({ accessToken }) {
                                 onClick={() =>
                                     handleDeleteTask(task.id)
                                 }
+                                disabled={deletingId === task.id}
                             >
-                                Delete
+                                {deletingId === task.id
+                                    ? 'Deleting...'
+                                    : 'Delete'}
                             </button>
                         </article>
                     ))
                 )}
+
             </div>
         </section>
     );
