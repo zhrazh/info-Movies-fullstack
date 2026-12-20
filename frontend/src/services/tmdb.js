@@ -1,41 +1,34 @@
-const BASE_URL = 'https://api.themoviedb.org/3';
-
-const ACCESS_TOKEN = import.meta.env.VITE_TMDB_ACCESS_TOKEN;
+const API_URL = import.meta.env.VITE_API_URL;
 
 const IMAGE_BASE_URL = 'https://image.tmdb.org/t/p';
 
 async function tmdbRequest(endpoint, params = {}, signal) {
-    if (!ACCESS_TOKEN) {
-        throw new Error(
-            'TMDB Access Token belum ditemukan. Periksa file .env.local.'
-        );
+    if (!API_URL) {
+        throw new Error('VITE_API_URL belum dikonfigurasi.');
     }
 
-    const queryParams = new URLSearchParams({
-        language: 'id-ID',
-        ...params
-    });
+    const queryParams = new URLSearchParams(params);
 
-    const response = await fetch(
-        `${BASE_URL}${endpoint}?${queryParams.toString()}`,
-        {
-            method: 'GET',
-            headers: {
-                accept: 'application/json',
-                Authorization: `Bearer ${ACCESS_TOKEN}`
-            },
-            signal
-        }
-    );
+    const query = queryParams.toString();
+
+    const url = `${API_URL.replace(/\/$/, '')}/tmdb/${endpoint}${query ? `?${query}` : ''}`;
+
+    const response = await fetch(url, {
+        method: 'GET',
+        headers: {
+            accept: 'application/json',
+        },
+        signal,
+    });
 
     if (!response.ok) {
         let message = `TMDB API Error: ${response.status}`;
 
         try {
             const errorData = await response.json();
-            message = errorData.status_message || message;
+            message = errorData.message || message;
         } catch {
-            // Gunakan pesan HTTP jika respons bukan JSON.
+            // Gunakan pesan HTTP jika bukan JSON.
         }
 
         throw new Error(message);
@@ -44,51 +37,36 @@ async function tmdbRequest(endpoint, params = {}, signal) {
     return response.json();
 }
 
-// Mengambil film populer
 export function getPopularMovies(signal) {
-    return tmdbRequest('/movie/popular', {}, signal);
+    return tmdbRequest('popular', {}, signal);
 }
 
-// Mengambil film trending mingguan
 export function getTrendingMovies(signal) {
-    return tmdbRequest('/trending/movie/week', {}, signal);
+    return tmdbRequest('trending', {}, signal);
 }
 
-// Mengambil film dengan rating tertinggi
 export function getTopRatedMovies(signal) {
-    return tmdbRequest('/movie/top_rated', {}, signal);
+    return tmdbRequest('top-rated', {}, signal);
 }
 
-// Mengambil film yang akan datang
 export function getUpcomingMovies(signal) {
-    return tmdbRequest('/movie/upcoming', {}, signal);
+    return tmdbRequest('upcoming', {}, signal);
 }
 
-// Mencari film berdasarkan judul
 export function searchMovies(query, signal) {
-    return tmdbRequest(
-        '/search/movie',
-        {
-            query,
-            include_adult: 'false'
-        },
-        signal
-    );
+    return tmdbRequest('search', { query }, signal);
 }
 
-// Mengambil detail satu film
 export function getMovieDetails(movieId, signal) {
-    return tmdbRequest(`/movie/${movieId}`, {}, signal);
+    return tmdbRequest(`detail/${movieId}`, {}, signal);
 }
 
-// Membuat URL poster film
 export function getPosterUrl(path, size = 'w500') {
     if (!path) return null;
 
     return `${IMAGE_BASE_URL}/${size}${path}`;
 }
 
-// Membuat URL backdrop film
 export function getBackdropUrl(path, size = 'w1280') {
     if (!path) return null;
 

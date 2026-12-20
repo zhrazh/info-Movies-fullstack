@@ -9,6 +9,7 @@ import { ConfigModule } from '@nestjs/config';
 import { AiModule } from './ai/ai.module';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { TasksModule } from './tasks/tasks.module';
+import { TmdbModule } from './tmdb/tmdb.module';
 
 @Module({
   imports: [ConfigModule.forRoot({ isGlobal: true }), PrismaModule,
@@ -17,6 +18,7 @@ import { TasksModule } from './tasks/tasks.module';
     TasksModule,
     AiModule,
     ReviewsModule,
+    TmdbModule,
   ThrottlerModule.forRoot([
     {
       ttl: 60000,
