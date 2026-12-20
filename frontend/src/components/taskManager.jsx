@@ -227,12 +227,23 @@ function TaskManager({ accessToken }) {
                 <div className="ai-result">
                     <strong>AI Recommendation</strong>
 
-                    <p>
-                        Priority:{' '}
-                        <strong>
-                            {priority.toUpperCase()}
-                        </strong>
-                    </p>
+
+                    <div className="task-priority-editor">
+                        <label htmlFor="task-priority">
+                            Recommended Priority
+                        </label>
+
+                        <select
+                            id="task-priority"
+                            value={priority}
+                            onChange={(e) => setPriority(e.target.value)}
+                        >
+                            <option value="low">Low</option>
+                            <option value="medium">Medium</option>
+                            <option value="high">High</option>
+                        </select>
+                    </div>
+
 
                     <p>{reason}</p>
 

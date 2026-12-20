@@ -24,7 +24,7 @@ GET http://localhost:3000/reviews
 GET http://localhost:3000/reviews
 Authorization: Bearer YOUR_ACCESS_TOKEN
 
-### AI - Suggest Task Priority
+### AI - Suggest Task Priority with Invalid API Key
 POST http://localhost:3000/ai/suggest-priority
 Authorization: Bearer YOUR_ACCESS_TOKEN
 Content-Type: application/json

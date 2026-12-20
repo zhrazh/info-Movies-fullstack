@@ -8,10 +8,11 @@ import {
 import { AiService } from './ai.service';
 import { SuggestPriorityDto } from './dto/suggest-priority.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
+import { Throttle } from '@nestjs/throttler';
+import { UserThrottlerGuard } from '../auth/guards/user-throttler.guard';
 
 @Controller('ai')
-@UseGuards(JwtAuthGuard, ThrottlerGuard)
+@UseGuards(JwtAuthGuard, UserThrottlerGuard)
 export class AiController {
     constructor(
         private readonly aiService: AiService,
