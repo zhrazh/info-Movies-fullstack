@@ -8,11 +8,13 @@ import { PrismaModule } from './prisma/prisma.module';
 import { ConfigModule } from '@nestjs/config';
 import { AiModule } from './ai/ai.module';
 import { ThrottlerModule } from '@nestjs/throttler';
+import { TasksModule } from './tasks/tasks.module';
 
 @Module({
   imports: [ConfigModule.forRoot({ isGlobal: true }), PrismaModule,
     UsersModule,
     AuthModule,
+    TasksModule,
     AiModule,
     ReviewsModule,
   ThrottlerModule.forRoot([
