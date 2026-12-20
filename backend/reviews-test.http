@@ -49,3 +49,41 @@ Content-Type: application/json
   "content": "Review duplikat untuk pengujian exception.",
   "watchedAt": "2026-12-06"
 }
+
+### POST - Create Review
+POST http://localhost:3000/reviews
+Content-Type: application/json
+
+{
+  "movieId": 999001,
+  "movieTitle": "Prisma Database Test",
+  "rating": 9.5,
+  "content": "Pengujian penyimpanan review menggunakan PostgreSQL dan Prisma ORM.",
+  "watchedAt": "2026-12-06",
+  "posterPath": "/test-poster.jpg"
+}
+
+### PATCH - Update Review
+PATCH http://localhost:3000/reviews/1
+Content-Type: application/json
+
+{
+  "rating": 10,
+  "content": "Setelah pengujian ulang, penyimpanan PostgreSQL berhasil dan data tetap tersimpan secara permanen."
+}
+
+### POST - Create Review
+POST http://localhost:3000/reviews
+Content-Type: application/json
+
+{
+  "movieId": 999002,
+  "movieTitle": "PostgreSQL Persistence Test",
+  "rating": 9.5,
+  "content": "Testing permanent data storage using PostgreSQL and Prisma ORM.",
+  "watchedAt": "2026-12-06",
+  "posterPath": "/test-persistence.jpg"
+}
+
+### GET - Review Statistics
+GET http://localhost:3000/reviews/stats
