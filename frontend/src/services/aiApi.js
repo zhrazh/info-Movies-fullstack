@@ -1,4 +1,4 @@
-const API_URL = 'http://localhost:3000/ai';
+const API_URL = `${import.meta.env.VITE_API_URL || 'http://localhost:3000'}/ai`;
 
 // Meminta rekomendasi prioritas dari backend AI
 export async function suggestPriority(task, accessToken) {
