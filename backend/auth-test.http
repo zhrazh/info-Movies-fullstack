@@ -103,3 +103,23 @@ Content-Type: application/json
   "title": "Mengerjakan proyek",
   "description": "Proyek harus segera diselesaikan."
 }
+
+### CREATE TASK
+POST http://localhost:3000/tasks
+Authorization: Bearer YOUR_ACCESS_TOKEN
+Content-Type: application/json
+
+{
+  "title": "Menyelesaikan laporan Tugas 13",
+  "description": "Laporan harus dikumpulkan besok dan masih ada bagian yang belum selesai.",
+  "priority": "high",
+  "reason": "Deadline dekat dan pekerjaan belum selesai."
+}
+
+### GET ALL TASKS
+GET http://localhost:3000/tasks
+Authorization: Bearer YOUR_ACCESS_TOKEN
+
+### DELETE TASK
+DELETE http://localhost:3000/tasks/1
+Authorization: Bearer YOUR_ACCESS_TOKEN
