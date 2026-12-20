@@ -13,7 +13,7 @@ import {
 export class CreateReviewDto {
     @IsInt()
     @Min(1)
-    movieId: number;
+    movieId!: number;
 
     @IsString()
     @MinLength(1)
@@ -22,15 +22,15 @@ export class CreateReviewDto {
     @IsNumber()
     @Min(1)
     @Max(10)
-    rating: number;
+    rating!: number;
 
     @IsString()
     @MinLength(10)
     @MaxLength(1500)
-    content: string;
+    content!: string;
 
     @IsDateString()
-    watchedAt: string;
+    watchedAt!: string;
 
     @IsOptional()
     @IsString()
